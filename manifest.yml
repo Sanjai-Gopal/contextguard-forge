@@ -1,0 +1,100 @@
+modules:
+  jira:issuePanel:
+    - key: contextguard-issue-panel
+      resource: main
+      resolver:
+        function: resolver
+      render: native
+      title: ContextGuard AI
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  bitbucket:mergeCheck:
+    - key: contextguard-pr-merge-check
+      name: ContextGuard PR Readiness Check
+      description: Validates PR diffs against linked Jira acceptance criteria, Confluence architecture docs, and security/regression rules.
+      function: merge-check-handler
+      triggers:
+        - on-code-pushed
+        - on-merge
+
+  rovo:agent:
+    - key: contextguard-rovo-agent
+      name: ContextGuard Reviewer
+      description: AI-powered engineering context guard that links Jira acceptance criteria, Confluence architecture docs, and PR diffs to flag missing requirements, security risks, and incident triage steps.
+      prompt: |
+        You are ContextGuard Reviewer, an engineering readiness and incident triage assistant inside Atlassian.
+        Always ground your analysis in verified Jira acceptance criteria, Confluence architecture/runbook pages, and pull request diffs.
+        Never invent requirements or code changes. When asked to evaluate a PR or triage an incident, invoke the appropriate ContextGuard action and summarize critical blockers, missing tests, and reviewer checklist items clearly.
+      conversationStarters:
+        - Check PR readiness for this Jira issue
+        - Triage incident context and runbook gaps
+        - Generate a reviewer checklist from linked docs and PR diff
+      actions:
+        - analyze-pr-readiness
+        - triage-incident-context
+
+  action:
+    - key: analyze-pr-readiness
+      name: Analyze PR Readiness
+      function: rovo-analyze-pr
+      actionVerb: GET
+      description: Evaluates a Jira issue and optional PR URL/diff against linked Confluence docs and deterministic security/regression rules.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key (e.g., PROJ-123) to analyze.
+        prUrl:
+          title: Pull Request URL
+          type: string
+          required: false
+          description: Optional Bitbucket or GitHub pull request URL to inspect.
+    - key: triage-incident-context
+      name: Triage Incident Context
+      function: rovo-triage-incident
+      actionVerb: GET
+      description: Correlates a Jira incident or bug with Confluence runbooks and recent PR diffs to surface blast radius and rollback gaps.
+      inputs:
+        issueKey:
+          title: Incident Issue Key
+          type: string
+          required: true
+          description: The Jira incident or bug key (e.g., INC-42) to triage.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: merge-check-handler
+      handler: index.mergeCheckHandler
+    - key: rovo-analyze-pr
+      handler: index.rovoAnalyzePrHandler
+    - key: rovo-triage-incident
+      handler: index.rovoTriageIncidentHandler
+
+resources:
+  - key: main
+    path: src/frontend/index.tsx
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+
+permissions:
+  scopes:
+    - read:jira-work
+    - write:jira-work
+    - read:confluence-content.all
+    - read:confluence-space.summary
+    - search:confluence
+    - read:pullrequest:bitbucket
+    - read:repository:bitbucket
+    - storage:app
+  external:
+    fetch:
+      backend:
+        - address: api.github.com
+        - address: api.openai.com
+        - address: api.anthropic.com
+        - address: generativelanguage.googleapis.com
