@@ -236,13 +236,13 @@ const App: React.FC = () => {
             name="prUrl"
             placeholder="https://bitbucket.org/workspace/repo/pull-requests/12 or https://github.com/org/repo/pull/42"
             value={prUrl}
-            onChange={(e) => setPrUrl(String(e.target.value ?? ''))}
+            onChange={(e: { target: { value: string } }) => setPrUrl(e.target.value)}
           />
           <TextArea
             name="rawDiff"
             placeholder="Optional: Paste a unified git diff here for instant evaluation..."
             value={rawDiff}
-            onChange={(e) => setRawDiff(String(e.target.value ?? ''))}
+            onChange={(e: { target: { value: string } }) => setRawDiff(e.target.value)}
           />
           <Button appearance="primary" isDisabled={analyzing} onClick={() => void handleAnalyze()}>
             {analyzing ? 'Analyzing Context...' : 'Run ContextGuard Check'}
